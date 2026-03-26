@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wave Physics Simulation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #f0f4f8;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .canvas-container {
+            position: relative;
+            background: #000;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.5);
+        }
+        .control-panel {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 4px;
+            font-weight: 600;
+            color: #4a5568;
+        }
+        input[type=range] {
+            width: 100%;
+            height: 6px;
+            background: #edf2f7;
+            border-radius: 5px;
+            appearance: none;
+            cursor: pointer;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            background: #3182ce;
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        .energy-display {
+            font-family: 'Courier New', Courier, monospace;
+            background: #2d3748;
+            color: #48bb78;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: center;
+            font-size: 1.2rem;
+            border: 2px solid #4a5568;
+        }
+        .conversion-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <div class="max-w-5xl mx-auto">
+        <header class="mb-8 text-center">
+            <h1 class="text-3xl font-bold text-slate-800">Wave Generation Machine</h1>
+            <p class="text-slate-600">Explore the relationship between Amplitude, Frequency, and Energy.</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+            
+            <!-- Simulation View -->
+            <div class="lg:col-span-2">
+                <div class="canvas-container h-80 md:h-[450px]">
+                    <canvas id="waveCanvas"></canvas>
+                    <!-- Sensor Line Overlay -->
+                    <div id="sensorLine" class="absolute h-full w-0.5 bg-red-500 opacity-50" style="left: 75%;">
+                        <div class="absolute -top-6 -left-8 text-red-500 font-bold text-xs">ENERGY SENSOR</div>
+                    </div>
+                </div>
+                
+                <div class="mt-4 grid grid-cols-3 gap-4">
+                    <div class="energy-display">
+                        <div class="text-xs text-slate-400 uppercase mb-1">Current Energy</div>
+                        <span id="energyVal">0.00</span> <small>J</small>
+                    </div>
+                    <div class="energy-display">
+                        <div class="text-xs text-slate-400 uppercase mb-1">Frequency</div>
+                        <span id="freqVal">1.00</span> <small>Hz</small>
+                    </div>
+                    <div class="energy-display">
+                        <div class="text-xs text-slate-400 uppercase mb-1">Velocity (v)</div>
+                        <span id="velVal">0.00</span> <small>m/s</small>
+                    </div>
+                </div>
+
+                <!-- Energy Conversions Section -->
+                <div class="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="conversion-card shadow-sm border-l-4 border-l-blue-500">
+                        <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Baseball Acceleration</div>
+                        <div class="text-2xl font-bold text-blue-700"><span id="baseballSpeed">0.0</span> <small class="text-sm">mph</small></div>
+                        <p class="text-[10px] text-slate-400 mt-1">Velocity of a 145g baseball given this energy as Kinetic Energy.</p>
+                    </div>
+                    <div class="conversion-card shadow-sm border-l-4 border-l-orange-500">
+                        <div class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Boil 4 Cups Water</div>
+                        <div class="text-2xl font-bold text-orange-600"><span id="boilTime">0.0</span> <small class="text-sm">hrs</small></div>
+                        <p class="text-[10px] text-slate-400 mt-1">Time to heat 946ml from 20°C to 100°C ($P = E \times f$).</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="control-panel p-6 space-y-8">
+                <div>
+                    <div class="slider-label">
+                        <span>Amplitude (A)</span>
+                        <span class="text-blue-600 font-mono"><span id="ampLabel">50</span> m</span>
+                    </div>
+                    <input type="range" id="amplitude" min="0" max="120" value="50">
+                    <p class="text-xs text-slate-500 mt-1">Maximum displacement from rest in meters.</p>
+                </div>
+
+                <div>
+                    <div class="slider-label">
+                        <span>Frequency (f)</span>
+                        <span class="text-blue-600 font-mono"><span id="freqLabel">1.0</span> Hz</span>
+                    </div>
+                    <input type="range" id="frequency" min="0.1" max="5.0" step="0.1" value="1.0">
+                    <p class="text-xs text-slate-500 mt-1">Cycles per second in Hertz.</p>
+                </div>
+
+                <div>
+                    <div class="slider-label">
+                        <span>Wavelength (λ)</span>
+                        <span class="text-blue-600 font-mono"><span id="waveLabel">200</span> m</span>
+                    </div>
+                    <input type="range" id="wavelength" min="50" max="400" value="200">
+                    <p class="text-xs text-slate-500 mt-1">Distance between peaks in meters.</p>
+                </div>
+
+                <div class="pt-4 border-t border-slate-100">
+                    <h3 class="font-bold text-slate-700 mb-2">Physics Reference</h3>
+                    <div class="bg-blue-50 p-3 rounded text-sm text-blue-800 space-y-2">
+                        <p><strong>Energy:</strong> $E \propto A^2 \cdot f^2$</p>
+                        <p><strong>Wave Speed:</strong> $v = f \cdot \lambda$</p>
+                    </div>
+                </div>
+
+                <button id="resetBtn" class="w-full bg-slate-800 text-white py-2 rounded-lg hover:bg-slate-700 transition">
+                    Reset Machine
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('waveCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Inputs
+        const ampInput = document.getElementById('amplitude');
+        const freqInput = document.getElementById('frequency');
+        const waveInput = document.getElementById('wavelength');
+        const resetBtn = document.getElementById('resetBtn');
+
+        // Labels
+        const ampLabel = document.getElementById('ampLabel');
+        const freqLabel = document.getElementById('freqLabel');
+        const waveLabel = document.getElementById('waveLabel');
+        const energyVal = document.getElementById('energyVal');
+        const freqDisplay = document.getElementById('freqVal');
+        const velDisplay = document.getElementById('velVal');
+        
+        // Conversion Labels
+        const baseballSpeedLabel = document.getElementById('baseballSpeed');
+        const boilTimeLabel = document.getElementById('boilTime');
+
+        let time = 0;
+        let animationId;
+
+        function resize() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const amplitude = parseFloat(ampInput.value);
+            const frequency = parseFloat(freqInput.value);
+            const wavelength = parseFloat(waveInput.value);
+            
+            // Update labels with units (units are in HTML, we just update text)
+            ampLabel.innerText = amplitude;
+            freqLabel.innerText = frequency.toFixed(1);
+            waveLabel.innerText = wavelength;
+            
+            freqDisplay.innerText = frequency.toFixed(2);
+            
+            // Visual Velocity Calculation (scaled)
+            const velocity = (frequency * wavelength) / 10; 
+            velDisplay.innerText = velocity.toFixed(2);
+
+            // Energy Calculation: E = k * A^2 * f^2
+            const rawEnergy = (Math.pow(amplitude, 2) * Math.pow(frequency, 2)) / 100;
+            energyVal.innerText = rawEnergy.toFixed(2);
+
+            // --- ENERGY CONVERSIONS ---
+            
+            // 1. Baseball Acceleration
+            // KE = 0.5 * m * v^2  => v = sqrt(2 * KE / m)
+            const baseballMass = 0.145; // kg
+            const v_mps = Math.sqrt((2 * rawEnergy) / baseballMass);
+            const v_mph = v_mps * 2.23694; 
+            baseballSpeedLabel.innerText = isNaN(v_mph) ? "0.0" : v_mph.toFixed(1);
+
+            // 2. Boiling Water
+            // Q = m * c * deltaT (approx 316,500 J for 4 cups)
+            const waterMass = 0.946;
+            const energyNeeded = waterMass * 4184 * 80; 
+            const power = rawEnergy * frequency; 
+            
+            if (power > 0) {
+                const secondsToBoil = energyNeeded / power;
+                const hoursToBoil = secondsToBoil / 3600;
+                boilTimeLabel.innerText = hoursToBoil > 1000 ? "> 1000" : hoursToBoil.toFixed(2);
+            } else {
+                boilTimeLabel.innerText = "∞";
+            }
+
+            // --- DRAWING LOGIC ---
+
+            // Draw Background Grid
+            ctx.strokeStyle = '#1a202c';
+            ctx.lineWidth = 1;
+            for(let i = 0; i < canvas.width; i += 50) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0); ctx.lineTo(i, canvas.height);
+                ctx.stroke();
+            }
+            for(let j = 0; j < canvas.height; j += 50) {
+                ctx.beginPath();
+                ctx.moveTo(0, j); ctx.lineTo(canvas.width, j);
+                ctx.stroke();
+            }
+
+            // Draw Rest Position Line
+            ctx.setLineDash([5, 5]);
+            ctx.strokeStyle = '#4a5568';
+            ctx.beginPath();
+            ctx.moveTo(0, canvas.height / 2);
+            ctx.lineTo(canvas.width, canvas.height / 2);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Draw Wave
+            ctx.beginPath();
+            ctx.lineWidth = 3;
+            const grad = ctx.createLinearGradient(0, 0, canvas.width, 0);
+            grad.addColorStop(0, '#4299e1');
+            grad.addColorStop(1, '#90cdf4');
+            ctx.strokeStyle = grad;
+
+            for (let x = 0; x < canvas.width; x++) {
+                const y = (canvas.height / 2) + amplitude * Math.sin( (2 * Math.PI * x / wavelength) - (time * frequency) );
+                if (x === 0) ctx.moveTo(x, y);
+                else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+
+            // Highlight Reference Particles
+            ctx.fillStyle = '#fff';
+            for (let x = 0; x < canvas.width; x += wavelength / 4) {
+                 const y = (canvas.height / 2) + amplitude * Math.sin( (2 * Math.PI * x / wavelength) - (time * frequency) );
+                 ctx.beginPath();
+                 ctx.arc(x, y, 4, 0, Math.PI * 2);
+                 ctx.fill();
+            }
+
+            time += 0.1;
+            animationId = requestAnimationFrame(draw);
+        }
+
+        resetBtn.addEventListener('click', () => {
+            ampInput.value = 50;
+            freqInput.value = 1.0;
+            waveInput.value = 200;
+        });
+
+        window.onload = () => draw();
+
+    </script>
+</body>
+</html>
